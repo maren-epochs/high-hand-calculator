@@ -74,7 +74,7 @@ td.oc{color:var(--amber);font-weight:600}
 .cdvals span{color:var(--muted);font-size:12px}
 @media(max-width:520px){.cdvals{grid-template-columns:repeat(2,1fr)}.clock{font-size:39px}}
 .cd.over .clock{color:var(--blue)}
-.buyq{margin-top:10px;padding:12px;background:#0d1014;border:1px solid var(--line);border-radius:8px;display:grid;gap:10px}
+.buyq{margin:10px 0 0;padding:12px;background:#0d1014;border:1px solid var(--line);border-radius:8px;display:grid;gap:10px}
 .bqhead{display:flex;justify-content:space-between;align-items:center}
 .bql{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .bqshare{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin:0}
@@ -118,7 +118,6 @@ td.oc{color:var(--amber);font-weight:600}
 <div class="panel cd" id="cd">
 <div class="cdtop"><div><div class="cdlbl" id="cdhand">KKKK-Q</div><div class="clock" id="clock">16:00</div><div class="cdlbl" id="cdstate">Ready</div></div>
 <div class="cdbtns"><button id="cdhandbtn" type="button" title="Change the hand">KKKK-Q</button><button id="cdstart" type="button">Pause</button></div></div>
-<div class="cdvals"><div><b id="cdmc"></b><span id="cdmcl">Showdown only, Monte Carlo</span></div><div><b id="cdest"></b><span>Showdown only, estimates</span></div><div><b id="cdall" class="a"></b><span>All to river (nobody folds)</span></div><div class="shtile"><b id="cdsh"></b><span id="cdshl"></span></div></div>
 <div class="buyq" id="buyq">
 <div class="bqhead"><span class="bql">Buy quote</span><label class="bqshare">Buying <input id="share" type="number" value="100" step="5" min="0" max="100" inputmode="decimal" aria-label="Share to buy, percent"> %</label></div>
 <div class="bqfair">Fair value <b id="bqf"></b> <small id="bqfl"></small><span id="bqwrap" class="bqwhole"> · whole hand <span id="bqw"></span></span></div>
@@ -128,6 +127,8 @@ td.oc{color:var(--amber);font-weight:600}
 </div>
 <div class="bqfoot"><span>Max price <b id="bqm"></b> <small id="bqml">(all to river)</small></span><span id="bqs" class="bqs"></span></div>
 </div>
+<div class="cdvals"><div><b id="cdmc"></b><span id="cdmcl">Showdown only, Monte Carlo</span></div><div><b id="cdest"></b><span>Showdown only, estimates</span></div><div><b id="cdall" class="a"></b><span>All to river (nobody folds)</span></div><div class="shtile"><b id="cdsh"></b><span id="cdshl"></span></div></div>
+
 </div>
 <div class="panel">
 <svg id="chart" viewBox="0 0 760 480" role="img" aria-label="NPV over time"></svg>
@@ -268,7 +269,7 @@ td.oc{color:var(--amber);font-weight:600}
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build 90f943fdad · 2026-12-18 22:27</div>
+<div class="note">Build 4aa96ce668 · 2026-12-18 22:28</div>
 </main>
 <div id="tip"></div>
 <script>
