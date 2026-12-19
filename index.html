@@ -48,7 +48,9 @@ table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:ta
 th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--muted);font-weight:500}
-td.oc{color:var(--amber);font-weight:600}th.oc{color:var(--amber)}
+td.oc{color:var(--amber);font-weight:600}
+.logic h2{font-size:18px;margin:4px 0 6px}.logic h3{font-size:15px;margin:16px 0 6px;color:var(--amber)}
+.logic td,.logic th{white-space:normal;text-align:left;vertical-align:top}.logic table{min-width:640px}.logic sup{font-size:10px}th.oc{color:var(--amber)}
 #tip{position:fixed;pointer-events:none;z-index:50;background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;display:none;font-variant-numeric:tabular-nums}
 .note{color:var(--muted);font-size:12px;margin-top:10px}
 .price{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;padding:10px 12px;margin:-4px 0 12px;font-size:17px;line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -178,10 +180,95 @@ td.oc{color:var(--amber);font-weight:600}th.oc{color:var(--amber)}
 <div class="pricerow"><div class="price" id="price"></div><button id="copy" type="button">Copy price</button></div>
 
 <div class="panel tbl"><table id="tbl"></table></div>
+<div class="panel tbl logic" id="logic">
+<h2>How the numbers work</h2>
+<p class="note">Every figure on this page, the formula behind it and the research it rests on. Measured = from data; model = computed from published parameters; opinion = practitioner or coach view, not measured.</p>
+
+<h3>1. The numbers on screen</h3>
+<table>
+<tr><th>Number</th><th>What it means</th><th>Formula</th><th>Basis</th></tr>
+<tr><td>Chance a better hand is dealt (p_table)</td><td>Per table, per hand: at least one of the players makes a hand that beats the current high hand with both hole cards playing</td><td>Mean over all 2,598,960 boards of 1 − (1 − k/1,081)<sup>players</sup>, k = qualifying hole pairs on that board</td><td>Exact enumeration of every board and hole pair; KKKK-Q reproduces the handoff targets (1 in 497 at 9-handed)</td></tr>
+<tr><td>Hands left</td><td>Hands still to be dealt in the window</td><td>Tables × hands/hr × seconds left ÷ 3,600</td><td>Your inputs; window aligned to the wall clock</td></tr>
+<tr><td>Still-in rate (q)</td><td>Share of better hands whose holder is still in at the river (a folded better hand never wins)</td><td>Monte Carlo per better hand, combo-weighted</td><td>Model on live 1/3 pool parameters (section 3)</td></tr>
+<tr><td>Fair value: showdown only, Monte Carlo live 1/3</td><td>What the hand is worth now</td><td>Prize × (1 − p_table × q)<sup>hands left</sup></td><td>Exact odds × modelled folding</td></tr>
+<tr><td>Showdown only, estimates</td><td>Same, with your guessed still-in rates</td><td>q from straight flush and quads inputs, combo-weighted</td><td>Your inputs (handoff defaults 0.25 / 0.75)</td></tr>
+<tr><td>All to river (worst case)</td><td>Value if nobody ever folds: the floor no model goes below</td><td>Prize × (1 − p_table)<sup>hands left</sup></td><td>Exact odds, q = 1</td></tr>
+<tr><td>Max price</td><td>Most to pay for your share under every model</td><td>Share × all to river</td><td>Worst case</td></tr>
+<tr><td>Safe discount</td><td>Smallest discount that puts an offer under the worst case</td><td>1 − all to river ÷ fair value</td><td>Worst case vs fair</td></tr>
+<tr><td>Chance of holding</td><td>How likely the current hand wins the window</td><td>Fair value ÷ prize</td><td>Monte Carlo fair value</td></tr>
+<tr><td>Open (auto)</td><td>The seller's walk-away discount: the most a typical holder gives up for certainty</td><td>1 − w(p)<sup>1/0.88</sup> ÷ p, with w(p) = p<sup>0.61</sup> ÷ (p<sup>0.61</sup> + (1−p)<sup>0.61</sup>)<sup>1/0.61</sup></td><td>Prospect theory, Tversky and Kahneman 1992 parameters (model; section 4)</td></tr>
+<tr><td>Settle</td><td>A fair trade for a buyer with the better model</td><td>Share × fair value × (1 − 10%)</td><td>Comparable markets (section 5): 8-12% default, never under 5%</td></tr>
+</table>
+
+<h3>2. Exact odds</h3>
+<table>
+<tr><th>Item</th><th>Detail</th></tr>
+<tr><td>What counts as better</td><td>Strictly better than the current hand and both hole cards play in the best five: aces full (each hole card an ace or the pair rank), quads (each hole card the quad rank or the kicker), straight flushes (both hole cards inside the best straight flush; wheel = 5-high)</td></tr>
+<tr><td>Hands covered</td><td>AAA22 to AAAKK, all 156 quads with every kicker, straight flushes 5-high to royal (178 current hands)</td></tr>
+<tr><td>Method</td><td>All C(52,5) boards × all C(47,2) hole pairs, about 2.8 billion hand tests, compiled with Numba (compute_all.py)</td></tr>
+<tr><td>Checks reproduced</td><td>KKKK-Q: per player 1 in 4,396; per table (9) 1 in 497; 415,840 straight-flush, 181,408 quad-aces, 41,884 KKKK-A combos</td></tr>
+<tr><td>Shared board</td><td>Players at one table share the board, so p_table uses each board's count, not 9 × the per-player chance</td></tr>
+</table>
+
+<h3>3. Live 1/3 Monte Carlo: player model</h3>
+<table>
+<tr><th>Parameter</th><th>Value used</th><th>Source</th><th>Evidence</th></tr>
+<tr><td>VPIP by seat (UTG to BB)</td><td>35, 35, 36, 36, 37, 38, 40, 37, 35%</td><td>Vegas $1/$2 tracked live sample: 37% VPIP, same from every seat (PokerNews, Selbrede 2017)</td><td>Measured (a few hundred hands)</td></tr>
+<tr><td>Pots raised preflop</td><td>55% (big blind sees unraised flops free)</td><td>Same sample: 45% of flops limped; 4.0 players per flop</td><td>Measured</td></tr>
+<tr><td>Faced a flop bet / turn bet</td><td>75% / 55%</td><td>Derived from per-player bet rates (non-raiser 35%, raiser 60%, turn 30%) across about 4 players</td><td>Opinion plus online proxy</td></tr>
+<tr><td>Small bets (flop) / big bets</td><td>45% / 40%</td><td>Online bet-size mix (GTOkiller NL10-50, PokerShark); live raises average 5.1 BB vs 2.6 online</td><td>Online proxy</td></tr>
+<tr><td>Draws call a big bet</td><td>70%</td><td>Coaches' range 55-90%</td><td>Opinion</td></tr>
+<tr><td>One pair calls a big bet</td><td>55%</td><td>Online proxy and opinion</td><td>Opinion plus proxy</td></tr>
+<tr><td>Continue rules</td><td>Pair or better, flush draw, open-ended draw; backdoor draws only vs a small flop bet; two pair or better always continues</td><td>Handoff spec, extended for bet size</td><td>Model</td></tr>
+<tr><td>Result</td><td>Straight flushes still in about 0.38-0.88 by height; better quads and aces full about 0.98; KKKK-Q weighted q = 0.76</td><td>4,000 deals per better hand, sampled uniformly over qualifying deals</td><td>Model</td></tr>
+<tr><td>Gap</td><td>No public source measures live postflop behaviour; the window log tests the model</td><td>Research, live-pool-stats-2026-12-19</td><td>Unknown</td></tr>
+</table>
+
+<h3>4. The seller's walk-away discount (Open)</h3>
+<table>
+<tr><th>Chance of holding</th><th>Fair value ($1,000 prize)</th><th>Typical seller sees as even</th><th>Walk-away discount</th></tr>
+<tr><td>20%</td><td>$200</td><td>$217</td><td>none: values it above fair</td></tr>
+<tr><td>30%</td><td>$300</td><td>$272</td><td>9%</td></tr>
+<tr><td>40%</td><td>$400</td><td>$323</td><td>19%</td></tr>
+<tr><td>50%</td><td>$500</td><td>$374</td><td>25%</td></tr>
+<tr><td>60%</td><td>$600</td><td>$428</td><td>29%</td></tr>
+<tr><td>70%</td><td>$700</td><td>$490</td><td>30% (peak)</td></tr>
+<tr><td>80%</td><td>$800</td><td>$568</td><td>29%</td></tr>
+<tr><td>90%</td><td>$900</td><td>$679</td><td>25%</td></tr>
+<tr><td>95%</td><td>$950</td><td>$769</td><td>19%</td></tr>
+<tr><td>99%</td><td>$990</td><td>$900</td><td>9%</td></tr>
+</table>
+<p class="note">Model from Tversky and Kahneman 1992 (value curvature 0.88, probability weighting 0.61); their measured median at a 95% chance of $100 was $78 (18% below expected value). People overweight small chances and underweight likely ones, hence the hump. These are median lab preferences, not measured MGM players.</p>
+
+<h3>5. Comparable markets (Settle)</h3>
+<table>
+<tr><th>Market</th><th>Discount below fair value</th><th>Main driver</th><th>Evidence</th></tr>
+<tr><td>PokerStars all-in cash out</td><td>1%</td><td>Exact odds, no time left; operator fee only</td><td>Published rule</td></tr>
+<tr><td>Betting exchanges (Betfair)</td><td>2-7% commission; 1-2 tick spreads when liquid</td><td>Competition, liquidity</td><td>Opinion</td></tr>
+<tr><td>Kalshi prediction market</td><td>Spread plus fee about 3.5% at even odds</td><td>Fees, maker-taker</td><td>Measured (300,000+ prices; Bürgi, Deng, Whelan)</td></tr>
+<tr><td>Sportsbook cash-out</td><td>About 3-10% (in-play 10-20%)</td><td>One buyer with the better model</td><td>Opinion and illustration</td></tr>
+<tr><td>Poker ICM chop</td><td>About 0%</td><td>Both sides cut variance</td><td>Method</td></tr>
+<tr><td>Poker staking</td><td>Buyer pays a premium, 1.0-1.2x</td><td>Seller's skill edge</td><td>Opinion</td></tr>
+<tr><td>Lottery and settlement buyouts</td><td>9-18% per year</td><td>Time value (about zero over minutes)</td><td>Mixed</td></tr>
+<tr><td>Insurance</td><td>About 24-40% above expected claims</td><td>Expenses, capital</td><td>Measured</td></tr>
+<tr><td>Conclusion</td><td>Default 8-12% (10%); never under 5%; above 15% only when the odds estimate is shaky</td><td>Your risk is model error: ±5 points on the chance of holding is about ±8% of fair value</td><td>Research, discount-analogues-2026-12-19</td></tr>
+</table>
+
+<h3>6. Testing the model: the window log</h3>
+<table>
+<tr><th>Windows logged</th><th>Picks the right model (live Monte Carlo vs estimates)</th><th>Straight-flush still-in rate narrowed to</th></tr>
+<tr><td>20</td><td>85%</td><td>0.40-0.90</td></tr>
+<tr><td>40 (about one 12-hour day of 20-min windows)</td><td>83%</td><td>0.40-0.85</td></tr>
+<tr><td>70</td><td>92%</td><td>0.45-0.80</td></tr>
+<tr><td>100</td><td>95%</td><td>0.45-0.75</td></tr>
+</table>
+<p class="note">Folded better hands are never shown, so single hands cannot test the folding model; each window's winning hand can (fit_windows.py, 60 simulated trials per row). Log: date, start, minutes, tables, winning hand.</p>
+</div>
+
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build 3d90674993 · 2026-12-18 22:23</div>
+<div class="note">Build 90f943fdad · 2026-12-18 22:27</div>
 </main>
 <div id="tip"></div>
 <script>
