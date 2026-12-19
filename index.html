@@ -88,6 +88,9 @@ td.oc{color:var(--amber);font-weight:600}th.oc{color:var(--amber)}
 .bqcard b{font-size:28px;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.1}
 .cph{font-size:11px;color:var(--muted)}
 .bqcard.copied{background:#2a2110}
+.autob{font-size:11px;padding:1px 6px;margin-left:6px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
+.autob.on{border-color:var(--amber);color:var(--amber)}
+.bqnote{font-size:11px;color:var(--amber)}
 .bqcard.copied .cph{color:var(--amber);font-weight:700}
 .bqfoot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .bqfoot b{color:var(--blue);font-size:16px;font-variant-numeric:tabular-nums}
@@ -118,7 +121,7 @@ td.oc{color:var(--amber);font-weight:600}th.oc{color:var(--amber)}
 <div class="bqhead"><span class="bql">Buy quote</span><label class="bqshare">Buying <input id="share" type="number" value="100" step="5" min="0" max="100" inputmode="decimal" aria-label="Share to buy, percent"> %</label></div>
 <div class="bqfair">Fair value <b id="bqf"></b> <small id="bqfl"></small><span id="bqwrap" class="bqwhole"> · whole hand <span id="bqw"></span></span></div>
 <div class="bqcards">
-<div class="bqcard tapq" id="bqoffer1"><div class="bqtop"><span>Open</span><label><input id="disc1" type="number" value="25" step="1" min="0" max="90" inputmode="decimal" aria-label="Opening discount percent">% off</label></div><b id="bqo1"></b><small class="cph" id="cph1">tap to copy</small></div>
+<div class="bqcard tapq" id="bqoffer1"><div class="bqtop"><span>Open <button type="button" id="auto1" class="autob on" title="Open follows the seller's walk-away discount">auto</button></span><label><input id="disc1" type="number" value="25" step="1" min="0" max="90" inputmode="decimal" aria-label="Opening discount percent">% off</label></div><b id="bqo1"></b><small class="cph" id="cph1">tap to copy</small></div>
 <div class="bqcard tapq" id="bqoffer2"><div class="bqtop"><span>Settle</span><label><input id="disc2" type="number" value="10" step="1" min="0" max="90" inputmode="decimal" aria-label="Settle discount percent">% off</label></div><b id="bqo2"></b><small class="cph" id="cph2">tap to copy</small></div>
 </div>
 <div class="bqfoot"><span>Max price <b id="bqm"></b> <small id="bqml">(all to river)</small></span><span id="bqs" class="bqs"></span></div>
@@ -178,7 +181,7 @@ td.oc{color:var(--amber);font-weight:600}th.oc{color:var(--amber)}
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build aab925ae8d · 2026-12-18 22:19</div>
+<div class="note">Build 3d90674993 · 2026-12-18 22:23</div>
 </main>
 <div id="tip"></div>
 <script>
@@ -266,14 +269,15 @@ function render(){
   el("price").innerHTML=`Fair price to buy ${v("share")}% now: <span class="g"><b>${money(sh*r.showMc[n0])}</b> <small>(${el("src").value==="mc"?"Monte Carlo 1/2":"Monte Carlo live 1/3"})</small></span><span class="dot">·</span><span class="g"><b>${money(sh*r.showEst[n0])}</b> <small>(estimates)</small></span><span class="dot">·</span><span class="g"><b class="a">${money(sh*r.base[n0])}</b> <small>(all to river)</small></span>`;
   document.getElementById("sharenote").textContent=`Buying ${v("share")}% at minute ${r.mins[ai].toFixed(1)}: ${money(sh*r.show[ai])} at showdown-only NPV, ${money(sh*r.base[ai])} at all-to-river NPV.`;
   const every=Math.max(1,Math.round(60/r.S));
-  let t=`<tr><th>Minute</th><th>Hands left</th><th>All to river, ${v("hlo")}/hr</th><th>All to river, ${v("hph")}/hr</th><th>All to river, ${v("hhi")}/hr</th><th>Showdown, ${v("hph")}/hr</th><th>Showdown band</th><th>Buy ${v("share")}%</th><th class="oc">Open, ${v("disc1")}% off</th><th class="oc">Settle, ${v("disc2")}% off</th></tr>`;
-  for(let i=0;i<=r.steps;i+=every)t+=`<tr><td>${r.mins[i].toFixed(1)}</td><td>${Math.round((r.steps-i)*r.hpsBase)}</td><td>${money(r.lo[i])}</td><td>${money(r.base[i])}</td><td>${money(r.hi[i])}</td><td>${money(r.show[i])}</td><td>${money(r.bandLo[i])}-${money(r.bandHi[i])}</td><td>${money(sh*r.show[i])}</td><td class="oc">${money(sh*r.showMc[i]*(1-v("disc1")/100))}</td><td class="oc">${money(sh*r.showMc[i]*(1-v("disc2")/100))}</td></tr>`;
+  let t=`<tr><th>Minute</th><th>Hands left</th><th>All to river, ${v("hlo")}/hr</th><th>All to river, ${v("hph")}/hr</th><th>All to river, ${v("hhi")}/hr</th><th>Showdown, ${v("hph")}/hr</th><th>Showdown band</th><th>Buy ${v("share")}%</th><th class="oc">Open, ${AUTO1?"auto":v("disc1")+"% off"}</th><th class="oc">Settle, ${v("disc2")}% off</th></tr>`;
+  for(let i=0;i<=r.steps;i+=every)t+=`<tr><td>${r.mins[i].toFixed(1)}</td><td>${Math.round((r.steps-i)*r.hpsBase)}</td><td>${money(r.lo[i])}</td><td>${money(r.base[i])}</td><td>${money(r.hi[i])}</td><td>${money(r.show[i])}</td><td>${money(r.bandLo[i])}-${money(r.bandHi[i])}</td><td>${money(sh*r.show[i])}</td><td class="oc">${(()=>{const d1=AUTO1?ceDisc(r.showMc[i]/r.P):v("disc1")/100;return AUTO1&&d1<=0?"—":money(sh*r.showMc[i]*(1-Math.max(0,d1)))+(AUTO1?` <small>(${Math.round(d1*100)}%)</small>`:"")})()}</td><td class="oc">${money(sh*r.showMc[i]*(1-v("disc2")/100))}</td></tr>`;
   document.getElementById("tbl").innerHTML=t;
 }
 const syncTotal=()=>{el("total").value=Math.round(v("tables")*v("players"))};
 el("tables").addEventListener("input",syncTotal);el("players").addEventListener("input",syncTotal);
 el("total").addEventListener("input",()=>{const n=Math.max(1,Math.round(v("total")/Math.max(2,v("players"))));el("tables").value=n});
-const CD={lock:null};let BUYTXT=["",""];
+const CD={lock:null};let BUYTXT=["",""];let AUTO1=true;
+const ceDisc=p=>{if(!(p>0&&p<1))return 0;const a=.88,g=.61,w=Math.pow(p,g)/Math.pow(Math.pow(p,g)+Math.pow(1-p,g),1/g);return 1-Math.pow(w,1/a)/p};
 const live=()=>el("mode").value==="live";
 function liveElapsedSec(){const W=v("win")*60,n=new Date();
   return (n.getHours()*3600+n.getMinutes()*60+n.getSeconds()+n.getMilliseconds()/1000)%W}
@@ -286,8 +290,12 @@ function cdTick(){const r=LAST;if(!r)return;const sl=secLeftNow(),T=v("tables"),
   const mm=Math.floor(sl/60),ss=Math.floor(sl%60);el("clock").textContent=`${mm}:${String(ss).padStart(2,"0")}`;
   const mc=val(r.pt*qmc()),est=val(r.pt*fqw(v("fsf"),v("fq"))),all=val(r.pt),sh=v("share")/100;
   el("cdmc").textContent=money(mc);
-  {const o1=sh*mc*(1-v("disc1")/100),o2=sh*mc*(1-v("disc2")/100),mx=sh*all;
-   el("bqw").textContent=money(mc);el("bqf").textContent=money(sh*mc);el("bqfl").textContent=`(${v("share")}%, ${el("clock").textContent} left)`;el("bqwrap").style.display=v("share")<100?"":"none";el("bqo1").textContent=money(o1);el("bqo2").textContent=money(o2);el("bqm").textContent=money(mx);el("bqml").textContent="(all to river)";
+  {const ph=P>0?mc/P:0,cd=ceDisc(ph);
+   if(AUTO1)el("disc1").value=Math.max(0,Math.round(cd*100));
+   el("auto1").classList.toggle("on",AUTO1);
+   const noDeal=AUTO1&&cd<=0;
+   const o1=sh*mc*(1-v("disc1")/100),o2=sh*mc*(1-v("disc2")/100),mx=sh*all;
+   el("bqw").textContent=money(mc);el("bqf").textContent=money(sh*mc);el("bqfl").textContent=`(${v("share")}%, ${el("clock").textContent} left)`;el("bqwrap").style.display=v("share")<100?"":"none";el("bqo1").textContent=noDeal?"no discount":money(o1);el("cph1").textContent=noDeal?"seller values it above fair":(el("bqoffer1").classList.contains("copied")?el("cph1").textContent:"tap to copy");el("bqo2").textContent=money(o2);if(!el("bqoffer2").classList.contains("copied"))el("cph2").textContent=(AUTO1&&cd<v("disc2")/100)?"below the seller's walk-away":"tap to copy";el("bqm").textContent=money(mx);el("bqml").textContent="(all to river)";
    const safe=mc>0?Math.max(0,Math.ceil((1-all/mc)*100)):0,sf=` · safe at ${safe}%+ off`;const ok=o2<=mx;el("bqs").textContent=(ok?"✓ both offers below the worst case":(o1<=mx?"⚠ settle is above the worst case":"⚠ both offers above the worst case"))+sf;
    el("bqs").style.color=ok?"var(--muted)":"var(--amber)";
    const tl=el("clock").textContent;BUYTXT=[`Buy ${v("share")}% of ${sel.value} for ${money(o1)} (${tl} left; fair ${money(sh*mc)}, ${v("disc1")}% off)`,`Buy ${v("share")}% of ${sel.value} for ${money(o2)} (${tl} left; fair ${money(sh*mc)}, ${v("disc2")}% off)`]}
@@ -312,7 +320,9 @@ setInterval(cdTick,250);
 let priceText="";
 function copyText(txt,done,fail){const fb=()=>{const t=document.createElement("textarea");t.value=txt;t.setAttribute("readonly","");t.style.position="fixed";t.style.top="0";t.style.opacity="0";t.style.fontSize="16px";document.body.appendChild(t);t.focus();t.select();t.setSelectionRange(0,t.value.length);try{document.execCommand("copy");done()}catch(e){fail&&fail()}t.remove()};
   if(navigator.clipboard&&window.isSecureContext){let ok=false;const t=setTimeout(()=>{if(!ok)fb()},1000);navigator.clipboard.writeText(txt).then(()=>{ok=true;clearTimeout(t);done()},()=>{ok=true;clearTimeout(t);fb()})}else fb()}
-[1,2].forEach(k=>el("bqoffer"+k).addEventListener("click",e=>{if(e.target.tagName==="INPUT")return;const b=el("bqoffer"+k),h=el("cph"+k);
+el("disc1").addEventListener("input",()=>{AUTO1=false});
+el("auto1").addEventListener("click",e=>{e.stopPropagation();AUTO1=true;cdTick();render()});
+[1,2].forEach(k=>el("bqoffer"+k).addEventListener("click",e=>{if(e.target.tagName==="INPUT"||e.target.tagName==="BUTTON")return;const b=el("bqoffer"+k),h=el("cph"+k);
   copyText(BUYTXT[k-1],()=>{b.classList.add("copied");h.textContent="Copied ✓";setTimeout(()=>{b.classList.remove("copied");h.textContent="tap to copy"},1500)},()=>{h.textContent="copy blocked"})}));
 document.querySelectorAll(".cdvals>div").forEach((d,i)=>{d.classList.add("tap");d.addEventListener("click",e=>{if(e.target.tagName==="INPUT")return;
   const lab=d.querySelector("span").innerText.replace(/\s+/g," ").trim(),val=d.querySelector("b").textContent;
