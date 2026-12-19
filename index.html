@@ -54,6 +54,10 @@ th{color:var(--muted);font-weight:500}
 .price small{color:var(--muted);font-size:13px}
 .price .dot{color:var(--muted);margin:0 4px}
 .price .g{white-space:nowrap}
+.pricerow{display:flex;gap:8px;align-items:stretch;margin:-4px 0 12px}
+.pricerow .price{flex:1;margin:0}
+#copy{flex:none;border-color:var(--amber);color:var(--amber);font-weight:600;min-width:96px}
+@media(max-width:520px){.pricerow{flex-direction:column}}
 </style>
 </head>
 <body>
@@ -99,7 +103,7 @@ th{color:var(--muted);font-weight:500}
 <div class="kpi"><b id="k3"></b><span>NPV now, all to river (<i id="k3b"></i>)</span></div>
 <div class="kpi"><b id="k4"></b><span>NPV now, showdown only</span></div>
 </div>
-<div class="price" id="price"></div>
+<div class="pricerow"><div class="price" id="price"></div><button id="copy" type="button">Copy price</button></div>
 <div class="panel">
 <svg id="chart" viewBox="0 0 760 400" role="img" aria-label="NPV over time"></svg>
 <div class="legend">
@@ -185,6 +189,7 @@ function render(){
   document.getElementById("k4").textContent=money(r.show[n0]);
   draw(r);
   const sh=v("share")/100,ai=Math.max(0,Math.min(r.steps,Math.round(v("at")*60/r.S)));
+  priceText=`${sel.value} high hand: ${v("share")}% now (${r.mins[n0].toFixed(1)} min in, ${(r.W-r.mins[n0]).toFixed(1)} left) = ${money(sh*r.showMc[n0])} Monte Carlo · ${money(sh*r.showEst[n0])} estimates · ${money(sh*r.base[n0])} all to river (prize ${money(r.P)}, ${v("tables")} tables x ${v("players")})`;
   el("price").innerHTML=`Fair price for ${v("share")}% now: <span class="g"><b>${money(sh*r.showMc[n0])}</b> <small>(Monte Carlo)</small></span><span class="dot">·</span><span class="g"><b>${money(sh*r.showEst[n0])}</b> <small>(estimates)</small></span><span class="dot">·</span><span class="g"><b class="a">${money(sh*r.base[n0])}</b> <small>(all to river)</small></span>`;
   document.getElementById("sharenote").textContent=`Selling ${v("share")}% at minute ${r.mins[ai].toFixed(1)}: ${money(sh*r.show[ai])} at showdown-only NPV, ${money(sh*r.base[ai])} at all-to-river NPV.`;
   const every=Math.max(1,Math.round(60/r.S));
@@ -195,6 +200,11 @@ function render(){
 const syncTotal=()=>{el("total").value=Math.round(v("tables")*v("players"))};
 el("tables").addEventListener("input",syncTotal);el("players").addEventListener("input",syncTotal);
 el("total").addEventListener("input",()=>{const n=Math.max(1,Math.round(v("total")/Math.max(2,v("players"))));el("tables").value=n});
+let priceText="";
+function copyPrice(){const b=el("copy"),done=()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy price",1500)};
+  const fb=()=>{const t=document.createElement("textarea");t.value=priceText;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{document.execCommand("copy");done()}catch(e){b.textContent="Copy failed"}t.remove()};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(priceText).then(done,fb);else fb()}
+el("copy").addEventListener("click",copyPrice);
 function fromClock(){const t=el("ends").value;if(!t)return false;const[hh,mm]=t.split(":").map(Number);
   const n=new Date(),end=new Date(n);end.setHours(hh,mm,0,0);let left=(end-n)/60000;
   if(left<-720)left+=1440;if(left>720)left-=1440;
