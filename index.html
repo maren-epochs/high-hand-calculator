@@ -137,7 +137,7 @@ td.oc{color:var(--amber);font-weight:600}
 <span><i class="sw" style="border-color:var(--blue);border-top-style:dashed"></i>All to river, low hands/hr</span>
 <span><i class="sw" style="border-color:var(--blue2);border-top-style:dashed"></i>All to river, high hands/hr</span>
 <span><i class="sw" style="border-color:var(--amber)"></i>Showdown only, base</span>
-<span><i class="sw" style="border-color:#5fcf8f;border-top-width:8px;opacity:.5"></i>Green bars: your edge at the Open price (fair − Open), each minute</span>
+<span><i class="sw" style="border-color:#1e7a46;border-top-width:8px"></i>Green bars: your edge at the Open price (fair − Open), each minute</span>
 <span><i class="sw" style="border-color:var(--amber);border-top-width:8px;opacity:.3"></i>Showdown band (SF estimate range; estimates mode only)</span>
 </div>
 <div class="note" id="sharenote"></div>
@@ -270,7 +270,7 @@ td.oc{color:var(--amber);font-weight:600}
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build 2f37b28570 · 2026-12-18 22:41</div>
+<div class="note">Build 0c98417a75 · 2026-12-18 22:44</div>
 </main>
 <div id="tip"></div>
 <script>
@@ -316,11 +316,14 @@ function draw(r){
   const xt=r.W<=20?2:5;for(let t=0;t<=r.W+1e-9;t+=xt)g+=`<text x="${x(t)}" y="${h-m.b+fs*1.15}" fill="#9aa3ad" font-size="${fs}" text-anchor="middle">${t}</text>`;
   g+=`<text x="${(m.l+w-m.r)/2}" y="${h-10}" fill="#9aa3ad" font-size="${mob?24:12}" text-anchor="middle">Minutes elapsed</text>`;
   const band=path(r.bandHi)+r.bandLo.slice().reverse().map((val,j)=>{const i=r.steps-j;return"L"+x(r.mins[i]).toFixed(1)+" "+y(val).toFixed(1)}).join("")+"Z";
-  {const shf=v("share")/100,d2=v("disc2")/100,every=Math.max(1,Math.round(60/r.S)),bw=Math.max(3,(x(r.mins[every])-x(0))*0.62);
-   let best=null;
+  {const shf=v("share")/100,d2=v("disc2")/100,every=Math.max(1,Math.round(60/r.S)),bw=Math.max(3,(x(r.mins[every])-x(0))*0.78);
+   let best=null;const bars=[];
    for(let i=0;i<=r.steps;i+=every){const f=r.showMc[i],d=AUTO1?Math.max(ceDisc(f/r.P),d2):v("disc1")/100,edge=shf*f*d;
-     if(edge<=0)continue;const xc=x(r.mins[i]),yt=y(edge);if(!best||edge>best.edge)best={edge,xc,yt,open:shf*f*(1-d),min:r.mins[i]};
-     g+=`<rect x="${(xc-bw/2).toFixed(1)}" y="${yt.toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0)-yt).toFixed(1)}" rx="2" fill="#5fcf8f" opacity=".32"/>`}
+     if(edge<=0)continue;const xc=x(r.mins[i]),yt=y(edge),b={edge,xc,yt,open:shf*f*(1-d),min:r.mins[i]};bars.push(b);if(!best||edge>best.edge)best=b;}
+   for(const b of bars){const top=b===best;
+     g+=`<rect x="${(b.xc-bw/2).toFixed(1)}" y="${b.yt.toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0)-b.yt).toFixed(1)}" rx="2" fill="${top?"#1e7a46":"#5fcf8f"}" opacity="${top?1:.28}"/>`;}
+   if(best){const fz=mob?fs*0.75:Math.min(fs,bw*0.8),lab=String(Math.round(best.min));
+     if(y(0)-best.yt>fz*1.6)g+=`<text x="${best.xc.toFixed(1)}" y="${(best.yt+fz*1.05).toFixed(1)}" fill="#ffffff" font-size="${fz.toFixed(1)}" font-weight="700" text-anchor="middle">${lab}</text>`;}
    if(best){const lx=Math.min(Math.max(best.xc,m.l+60),w-m.r-60);
      g+=`<text x="${lx.toFixed(1)}" y="${(best.yt-fs*0.5).toFixed(1)}" fill="#5fcf8f" font-size="${fs}" font-weight="700" text-anchor="middle">Open ${money(best.open)}</text>`}}
   g+=`<path d="${band}" fill="#e0a040" opacity=".18"/>`;
