@@ -128,6 +128,11 @@ td.mc{position:relative}td.mc i{position:relative;z-index:1;font-style:normal}
 .logp input[type=checkbox]{width:22px;height:22px;accent-color:var(--amber)}
 .logp .full{grid-column:1/-1}
 .logp .full input{width:auto;flex:1;min-width:0;text-align:left}
+.lgadd{display:flex;gap:8px;align-items:center}
+.lgadd button{font-size:15px;padding:6px 12px}
+.lgchips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
+.lgchips:empty{display:none}
+.lgchips button{font-size:14px;padding:4px 10px;border-color:var(--line);color:var(--muted)}
 .lgbtns{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:6px}
 .lgbtns button{font-size:18px;padding:10px 18px;min-width:96px}
 #lg_save{border-color:var(--amber);color:var(--amber);font-weight:700}
@@ -136,6 +141,9 @@ td.mc{position:relative}td.mc i{position:relative;z-index:1;font-style:normal}
 .lghead h2{font-size:16px;margin:0}
 #lgstat{font-size:12px;color:var(--muted)}
 #lgcsv{border-color:var(--amber);color:var(--amber);font-weight:600}
+.lghbtns{display:flex;gap:8px}
+#lgsend{border-color:var(--amber);background:var(--amber);color:#111;font-weight:700}
+#lgsend[hidden]{display:none}
 #lgcsv.copied{background:#2a2110}
 .lgrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
 .lgrow span{min-width:0;overflow-wrap:anywhere}
@@ -159,6 +167,8 @@ td.mc{position:relative}td.mc i{position:relative;z-index:1;font-style:normal}
 <label>Length (min)<select id="lg_min"><option value="15">15</option><option value="20">20</option><option value="30">30</option></select></label>
 <label>Tables<input id="lg_tables" type="number" min="1" inputmode="numeric"></label>
 <label class="full">Winning hand<select id="lg_hand" aria-label="Winning hand"></select></label>
+<label class="full">Didn't win<span class="lgadd"><select id="lg_loser" aria-label="Hand that did not win"></select><button id="lg_addl" type="button">Add</button></span></label>
+<div class="lgchips" id="lg_losers" aria-label="Hands that did not win"></div>
 <label>Bought a share<input id="lg_bought" type="checkbox"></label>
 <label>Share (%)<input id="lg_share" type="number" min="0" max="100" step="5" inputmode="decimal"></label>
 <label>Price paid ($)<input id="lg_price" type="number" min="0" step="10" inputmode="decimal"></label>
@@ -234,7 +244,7 @@ td.mc{position:relative}td.mc i{position:relative;z-index:1;font-style:normal}
 
 <div class="panel tbl"><table id="tbl"></table><div class="note">Dotted green boxes: preferred buying minutes. Open column: peak edge minute − 7 to + 1. Settle column: the same minutes with 6:00 left or less.</div></div>
 <div class="panel" id="logs">
-<div class="lghead"><h2 id="lgcount">Logged windows: 0</h2><button id="lgcsv" type="button">Copy CSV</button></div>
+<div class="lghead"><h2 id="lgcount">Logged windows: 0</h2><span class="lghbtns"><button id="lgsend" type="button">Send to bruce</button><button id="lgcsv" type="button">Copy CSV</button></span></div>
 <div id="lgstat">on this phone only: Copy CSV to send</div>
 <div id="lgrows"></div>
 <div class="note">One row per high-hand window, for fit_windows.py (tests the folding model). The last 5 are shown; Copy CSV copies all.</div>
@@ -329,7 +339,7 @@ td.mc{position:relative}td.mc i{position:relative;z-index:1;font-style:normal}
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build dd38b81a27 · 2026-12-19 17:21</div>
+<div class="note">Build e0ac8503d4 · 2026-12-19 17:24</div>
 </main>
 <div id="tip"></div>
 <script>
@@ -524,7 +534,10 @@ window.addEventListener("resize",()=>render());
 
 // ---- Window log (fit_windows.py): localStorage always; artifact db "windows" when available ----
 const LG={key:"hh_windows_v1",dkey:"hh_windows_v1_del",db:null,state:"local",rows:[],del:[]};
-const LGF=["date","start","minutes","tables","winning_hand","notes","bought","share_pct","price_usd"];
+const LGF=["date","start","minutes","tables","winning_hand","notes","bought","share_pct","price_usd","losers"];
+let LGL=[];
+const lgCode=hv=>{const h=ALL.hands[hv];return h&&h.kind==="fh"?hv.replace("-",""):hv};
+function lgChips(){const box=el("lg_losers");box.replaceChildren();LGL.forEach((c,i)=>{const b=document.createElement("button");b.type="button";b.textContent=c+" ×";b.setAttribute("aria-label","Remove "+c);b.addEventListener("click",()=>{LGL.splice(i,1);lgChips()});box.appendChild(b)})}
 const pad2=n=>String(n).padStart(2,"0");
 function lgRead(k){try{const a=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
 function lgWrite(){try{localStorage.setItem(LG.key,JSON.stringify(LG.rows));localStorage.setItem(LG.dkey,JSON.stringify(LG.del.slice(-500)))}catch(e){}}
@@ -532,12 +545,12 @@ function lgClean(id,d){const s=x=>x==null?"":String(x).replace(/[\r\n]+/g," ").s
 LG.rows=lgRead(LG.key).filter(r=>r&&r.id).map(r=>lgClean(r.id,r));LG.del=lgRead(LG.dkey).map(String);
 function lgStatus(){const m={local:"on this phone only: Copy CSV to send",wait:"connecting to sync…",synced:"synced",
   cache:"sync not confirmed yet: saved on this phone",timeout:"sync not reached yet: saved on this phone, Copy CSV to send",
-  err:"sync failed: saved on this phone, Copy CSV to send"};el("lgstat").textContent=m[LG.state]||m.local}
+  err:"sync failed: saved on this phone, Copy CSV to send"};el("lgstat").textContent=m[LG.state]||m.local;el("lgsend").hidden=LG.state==="synced"}
 function lgRender(){const rows=LG.rows.slice().sort((a,b)=>a.id<b.id?1:-1);el("lgcount").textContent=`Logged windows: ${rows.length}`;
   const box=el("lgrows");box.replaceChildren();
   for(const r of rows.slice(0,5)){const d=document.createElement("div");d.className="lgrow";
     const s=document.createElement("span");s.textContent=`${r.date} ${r.start} · ${r.minutes} min · ${r.tables} tables · ${r.winning_hand}`;
-    if(r.bought==="yes"||r.notes){const sm=document.createElement("small");sm.textContent=(r.bought==="yes"?` · bought${r.share_pct?" "+r.share_pct+"%":""}${r.price_usd?" $"+r.price_usd:""}`:"")+(r.notes?` · ${r.notes}`:"");s.appendChild(sm)}
+    if(r.bought==="yes"||r.notes||r.losers){const sm=document.createElement("small");sm.textContent=(r.bought==="yes"?` · bought${r.share_pct?" "+r.share_pct+"%":""}${r.price_usd?" $"+r.price_usd:""}`:"")+(r.losers?` · didn't win: ${r.losers}`:"")+(r.notes?` · ${r.notes}`:"");s.appendChild(sm)}
     const b=document.createElement("button");b.type="button";b.textContent="Delete";
     b.addEventListener("click",()=>{if(!b.classList.contains("sure")){b.classList.add("sure");b.textContent="Sure?";setTimeout(()=>{b.classList.remove("sure");b.textContent="Delete"},3000);return}lgDelete(r.id)});
     d.append(s,b);box.appendChild(d)}
@@ -549,11 +562,11 @@ async function lgSave(){const g=i=>el(i).value.trim(),msg=el("lgmsg");
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return msg.textContent="date needed";
   if(!/^\d{2}:\d{2}$/.test(start))return msg.textContent="start time needed";
   if(!(parseFloat(tables)>0))return msg.textContent="tables needed";
-  const hv=el("lg_hand").value,h=ALL.hands[hv],winning_hand=h&&h.kind==="fh"?hv.replace("-",""):hv;
+  const winning_hand=lgCode(el("lg_hand").value);
   const bought=el("lg_bought").checked;
   const id="w"+Date.now()+"-"+Math.random().toString(36).slice(2,6);
   const row=lgClean(id,{date,start,minutes,tables:String(Math.round(parseFloat(tables))),winning_hand,notes:g("lg_notes"),
-    bought:bought?"yes":"no",share_pct:bought?g("lg_share"):"",price_usd:bought?g("lg_price"):""});
+    bought:bought?"yes":"no",share_pct:bought?g("lg_share"):"",price_usd:bought?g("lg_price"):"",losers:LGL.join("; ")});
   LG.rows.push(row);lgWrite();lgRender();el("logp").hidden=true;
   const b=el("logbtn");b.classList.add("copied");b.textContent=`Logged ✓ ${LG.rows.length}`;setTimeout(()=>{b.classList.remove("copied");b.textContent="Log window"},1800);
   if(LG.db){const d={};LGF.forEach(f=>d[f]=row[f]);d.saved=new Date().toISOString();
@@ -562,9 +575,10 @@ function lgOpen(){const n=new Date(),W=Math.round(v("win"))||30,mins=n.getHours(
   el("lg_date").value=`${n.getFullYear()}-${pad2(n.getMonth()+1)}-${pad2(n.getDate())}`;
   el("lg_start").value=`${pad2(Math.floor(s0/60))}:${pad2(s0%60)}`;el("lg_min").value=String(W);
   el("lg_tables").value=String(Math.round(v("tables")));el("lg_hand").value=sel.value;
-  el("lg_bought").checked=false;el("lg_share").value="";el("lg_price").value="";el("lg_notes").value="";el("lgmsg").textContent="";
+  el("lg_bought").checked=false;el("lg_share").value="";el("lg_price").value="";el("lg_notes").value="";el("lgmsg").textContent="";LGL=[];lgChips();
   el("logp").hidden=false}
-el("lg_hand").innerHTML=sel.innerHTML;
+el("lg_hand").innerHTML=sel.innerHTML;el("lg_loser").innerHTML=sel.innerHTML;
+el("lg_addl").addEventListener("click",()=>{if(LGL.length<12){LGL.push(lgCode(el("lg_loser").value));lgChips()}});
 for(const t of ["below AAA22","no high hand"]){const o=document.createElement("option");o.value=t;o.textContent=t;el("lg_hand").insertBefore(o,el("lg_hand").firstChild)}
 el("logbtn").addEventListener("click",()=>{if(el("logp").hidden)lgOpen();else el("logp").hidden=true});
 el("lg_cancel").addEventListener("click",()=>{el("logp").hidden=true});
@@ -574,6 +588,10 @@ function lgCsv(){const q=x=>/[",\n]/.test(x)?`"${x.replace(/"/g,'""')}"`:x;
   const rows=LG.rows.slice().sort((a,b)=>(a.date+a.start+a.id)<(b.date+b.start+b.id)?-1:1);
   return [LGF.join(","),...rows.map(r=>LGF.map(f=>q(r[f]||"")).join(","))].join("\n")+"\n"}
 el("lgcsv").addEventListener("click",()=>{const b=el("lgcsv");copyText(lgCsv(),()=>{b.classList.add("copied");b.textContent="Copied ✓";setTimeout(()=>{b.classList.remove("copied");b.textContent="Copy CSV"},1500)},()=>{b.textContent="copy blocked"})});
+el("lgsend").addEventListener("click",async()=>{const b=el("lgsend"),txt=["bruce: high-hand windows",lgCsv()].join(String.fromCharCode(10));
+  const ok=()=>{b.textContent="Sent ✓";setTimeout(()=>{b.textContent="Send to bruce"},1800)};
+  if(navigator.share){try{await navigator.share({title:"bruce: high-hand windows",text:txt});ok();return}catch(e){if(e&&e.name==="AbortError")return}}
+  copyText(txt,()=>{b.textContent="Copied: paste to bruce";setTimeout(()=>{b.textContent="Send to bruce"},2500)},()=>{b.textContent="copy blocked"})});
 lgRender();
 (async()=>{if(!(window.claude&&window.claude.use))return;let db=null;try{db=await window.claude.use("db")}catch(e){db=null}
   if(!db)return;LG.db=db;LG.state="wait";lgStatus();let done=false;
