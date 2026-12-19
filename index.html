@@ -49,6 +49,7 @@ th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white
 th:first-child,td:first-child{text-align:left}
 th{color:var(--muted);font-weight:500}
 td.oc{color:var(--amber);font-weight:600}
+td.eb{min-width:150px}.ebar{position:relative;height:18px;background:#0d1014;border-radius:3px}.ebar span{position:absolute;left:0;top:0;bottom:0;border-radius:3px}.ebar em{position:relative;font-style:normal;font-size:12px;padding-left:6px;color:#e6e8eb}
 .logic h2{font-size:18px;margin:4px 0 6px}.logic h3{font-size:15px;margin:16px 0 6px;color:var(--amber)}
 .logic td,.logic th{white-space:normal;text-align:left;vertical-align:top}.logic table{min-width:640px}.logic sup{font-size:10px}th.oc{color:var(--amber)}
 #tip{position:fixed;pointer-events:none;z-index:50;background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;display:none;font-variant-numeric:tabular-nums}
@@ -142,6 +143,7 @@ td.oc{color:var(--amber);font-weight:600}
 <span><i class="sw" style="border-color:var(--blue2);border-top-style:dashed"></i>All to river, high hands/hr</span>
 <span><i class="sw" style="border-color:var(--amber)"></i>Showdown only, base</span>
 <span><i class="sw" style="border-color:#3ddc84"></i>Open price (auto), your share</span>
+<span><i class="sw" style="border-color:#3ddc84;border-top-style:dotted"></i>Preferred buying minutes: Open zone (peak − 7 to + 1), Settle zone (6:00 left or less)</span>
 <span><i class="sw" style="border-color:#1e7a46;border-top-width:8px"></i>Green bars: your edge at the Open price (fair − Open), each minute</span>
 <span><i class="sw" style="border-color:var(--amber);border-top-width:8px;opacity:.3"></i>Showdown band (SF estimate range; estimates mode only)</span>
 </div>
@@ -279,7 +281,7 @@ td.oc{color:var(--amber);font-weight:600}
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build e705f0bd28 · 2026-12-18 23:12</div>
+<div class="note">Build 73cce5c3e1 · 2026-12-18 23:15</div>
 </main>
 <div id="tip"></div>
 <script>
@@ -334,7 +336,12 @@ function draw(r){
    if(best){const fz=mob?fs*0.75:Math.min(fs,bw*0.8),lab=String(Math.round(best.min));
      if(y(0)-best.yt>fz*1.6)g+=`<text x="${best.xc.toFixed(1)}" y="${(best.yt+fz*1.05).toFixed(1)}" fill="#ffffff" font-size="${fz.toFixed(1)}" font-weight="700" text-anchor="middle">${lab}</text>`;}
    if(best){const lx=Math.min(Math.max(best.xc,m.l+60),w-m.r-60);
-     g+=`<text x="${lx.toFixed(1)}" y="${(best.yt-fs*0.5).toFixed(1)}" fill="#5fcf8f" font-size="${fs}" font-weight="700" text-anchor="middle">Open ${money(best.open)}</text>`}}
+     g+=`<text x="${lx.toFixed(1)}" y="${(best.yt-fs*0.5).toFixed(1)}" fill="#5fcf8f" font-size="${fs}" font-weight="700" text-anchor="middle">Open ${money(best.open)}</text>`}
+   if(best){const W0=r.W,pk=best.min,o0=Math.max(0,pk-7),o1=Math.min(W0,pk+1),s0=Math.max(o0,W0-6),s1=o1,yTop=m.t+2,yBot=y(0);
+     const box=(a,b,lab,dash,inset)=>{if(b<=a)return;const xa=x(a)+inset,xb=x(b)-inset;
+       g+=`<rect x="${xa.toFixed(1)}" y="${(yTop+inset).toFixed(1)}" width="${(xb-xa).toFixed(1)}" height="${(yBot-yTop-inset).toFixed(1)}" fill="none" stroke="#3ddc84" stroke-width="1.5" stroke-dasharray="${dash}" rx="4"/>`;
+       g+=`<text x="${(xa+4).toFixed(1)}" y="${(yTop+inset+fs).toFixed(1)}" fill="#3ddc84" font-size="${fs*0.9}">${lab}</text>`};
+     box(o0,o1,"Open zone","3 4",0);box(s0,s1,"Settle zone","1 3",fs*1.4);}}
   g+=`<path d="${band}" fill="#e0a040" opacity=".18"/>`;
   g+=`<path d="${path(r.lo)}" fill="none" stroke="#5aa9e6" stroke-width="1.5" stroke-dasharray="6 4"/>`;
   g+=`<path d="${path(r.hi)}" fill="none" stroke="#9ec9ee" stroke-width="1.5" stroke-dasharray="6 4"/>`;
@@ -380,8 +387,10 @@ function render(){
   el("price").innerHTML=`Fair price to buy ${v("share")}% now: <span class="g"><b>${money(sh*r.showMc[n0])}</b> <small>(${el("src").value==="mc"?"Monte Carlo 1/2":"Monte Carlo live 1/3"})</small></span><span class="dot">·</span><span class="g"><b>${money(sh*r.showEst[n0])}</b> <small>(estimates)</small></span><span class="dot">·</span><span class="g"><b class="a">${money(sh*r.base[n0])}</b> <small>(all to river)</small></span>`;
   document.getElementById("sharenote").textContent=`Buying ${v("share")}% at minute ${r.mins[ai].toFixed(1)}: ${money(sh*r.show[ai])} at showdown-only NPV, ${money(sh*r.base[ai])} at all-to-river NPV.`;
   const every=Math.max(1,Math.round(60/r.S));
-  let t=`<tr><th>Minute</th><th class="oc">Open, ${AUTO1?"auto":v("disc1")+"% off"}</th><th class="oc">Settle, ${v("disc2")}% off</th><th>Hands left</th><th>All to river, ${v("hlo")}/hr</th><th>All to river, ${v("hph")}/hr</th><th>All to river, ${v("hhi")}/hr</th><th>Showdown, ${v("hph")}/hr</th><th>Showdown band</th><th>Buy ${v("share")}%</th></tr>`;
-  for(let i=0;i<=r.steps;i+=every)t+=`<tr><td>${r.mins[i].toFixed(1)}</td><td class="oc">${(()=>{const d1=AUTO1?Math.max(ceDisc(r.showMc[i]/r.P),v("disc2")/100):v("disc1")/100;return money(sh*r.showMc[i]*(1-d1))+(AUTO1?` <small>(${Math.round(d1*100)}%)</small>`:"")})()}</td><td class="oc">${money(sh*r.showMc[i]*(1-v("disc2")/100))}</td><td>${Math.round((r.steps-i)*r.hpsBase)}</td><td>${money(r.lo[i])}</td><td>${money(r.base[i])}</td><td>${money(r.hi[i])}</td><td>${money(r.show[i])}</td><td>${money(r.bandLo[i])}-${money(r.bandHi[i])}</td><td>${money(sh*r.show[i])}</td></tr>`;
+  let t=`<tr><th>Minute</th><th class="oc">Open, ${AUTO1?"auto":v("disc1")+"% off"}</th><th class="oc">Settle, ${v("disc2")}% off</th><th>Hands left</th><th>All to river, ${v("hlo")}/hr</th><th>All to river, ${v("hph")}/hr</th><th>All to river, ${v("hhi")}/hr</th><th>Showdown, ${v("hph")}/hr</th><th>Showdown band</th><th>Buy ${v("share")}%</th><th class="eb">Edge at Open</th></tr>`;
+  const edges=[];for(let i=0;i<=r.steps;i+=every){const f=r.showMc[i],d=AUTO1?Math.max(ceDisc(f/r.P),v("disc2")/100):v("disc1")/100;edges.push(sh*f*d)}
+  const emax=Math.max(...edges,1);let ei=0;
+  for(let i=0;i<=r.steps;i+=every)t+=`<tr><td>${r.mins[i].toFixed(1)}</td><td class="oc">${(()=>{const d1=AUTO1?Math.max(ceDisc(r.showMc[i]/r.P),v("disc2")/100):v("disc1")/100;return money(sh*r.showMc[i]*(1-d1))+(AUTO1?` <small>(${Math.round(d1*100)}%)</small>`:"")})()}</td><td class="oc">${money(sh*r.showMc[i]*(1-v("disc2")/100))}</td><td>${Math.round((r.steps-i)*r.hpsBase)}</td><td>${money(r.lo[i])}</td><td>${money(r.base[i])}</td><td>${money(r.hi[i])}</td><td>${money(r.show[i])}</td><td>${money(r.bandLo[i])}-${money(r.bandHi[i])}</td><td>${money(sh*r.show[i])}</td><td class="eb">${(()=>{const e=edges[ei++],pk=e===emax;return `<div class="ebar"><span style="width:${(100*e/emax).toFixed(0)}%;background:${pk?"#1e7a46":"rgba(95,207,143,.35)"}"></span><em>${money(e)}</em></div>`})()}</td></tr>`;
   document.getElementById("tbl").innerHTML=t;
 }
 const syncTotal=()=>{el("total").value=Math.round(v("tables")*v("players"))};
