@@ -177,7 +177,7 @@ th{color:var(--muted);font-weight:500}
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build a2c348dc8c · 2026-12-18 22:16</div>
+<div class="note">Build 5776efb489 · 2026-12-18 22:16</div>
 </main>
 <div id="tip"></div>
 <script>
@@ -215,12 +215,12 @@ function compute(){
   return r;
 }
 function draw(r){
-  const svg=document.getElementById("chart"),w=760,h=480,m={l:178,r:44,t:34,b:118};
+  const svg=document.getElementById("chart"),mob=window.innerWidth<=520,fs=mob?48:12,w=760,h=480,m=mob?{l:178,r:44,t:34,b:118}:{l:72,r:24,t:34,b:62};
   const x=t=>m.l+(t/r.W)*(w-m.l-m.r),y=val=>m.t+(1-val/r.P)*(h-m.t-m.b);
   const path=a=>a.map((val,i)=>(i?"L":"M")+x(r.mins[i]).toFixed(1)+" "+y(val).toFixed(1)).join("");
   let g="";
-  for(let i=0;i<=5;i++){const val=r.P*i/5;g+=`<line x1="${m.l}" x2="${w-m.r}" y1="${y(val)}" y2="${y(val)}" stroke="#2a2f36"/><text x="${m.l-12}" y="${y(val)+16}" fill="#9aa3ad" font-size="48" text-anchor="end">${money(val)}</text>`}
-  const xt=r.W<=20?2:5;for(let t=0;t<=r.W+1e-9;t+=xt)g+=`<text x="${x(t)}" y="${h-m.b+56}" fill="#9aa3ad" font-size="48" text-anchor="middle">${t}</text>`;
+  for(let i=0;i<=5;i++){const val=r.P*i/5;g+=`<line x1="${m.l}" x2="${w-m.r}" y1="${y(val)}" y2="${y(val)}" stroke="#2a2f36"/><text x="${m.l-10}" y="${y(val)+fs/3}" fill="#9aa3ad" font-size="${fs}" text-anchor="end">${money(val)}</text>`}
+  const xt=r.W<=20?2:5;for(let t=0;t<=r.W+1e-9;t+=xt)g+=`<text x="${x(t)}" y="${h-m.b+fs*1.15}" fill="#9aa3ad" font-size="${fs}" text-anchor="middle">${t}</text>`;
   g+=`<text x="${(m.l+w-m.r)/2}" y="${h-10}" fill="#9aa3ad" font-size="24" text-anchor="middle">Minutes elapsed</text>`;
   const band=path(r.bandHi)+r.bandLo.slice().reverse().map((val,j)=>{const i=r.steps-j;return"L"+x(r.mins[i]).toFixed(1)+" "+y(val).toFixed(1)}).join("")+"Z";
   g+=`<path d="${band}" fill="#e0a040" opacity=".18"/>`;
@@ -324,6 +324,7 @@ el("copy").addEventListener("click",copyPrice);
 el("now").addEventListener("input",()=>{if(live()){el("mode").value="manual";cdUnlock()}});
 ids.forEach(i=>{const e=el(i);e.addEventListener("input",render);e.addEventListener("change",render)});
 document.getElementById("reset").onclick=()=>{ids.forEach(i=>document.getElementById(i).value=defaults[i]);render();cdTick()};
+window.addEventListener("resize",()=>render());
 render();
 </script>
 <script>if('serviceWorker' in navigator){let r0=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>g.update());navigator.serviceWorker.addEventListener('controllerchange',()=>{if(r0){r0=false;location.reload()}})}</script>
