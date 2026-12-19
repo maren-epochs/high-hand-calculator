@@ -282,7 +282,7 @@ td.eb{min-width:150px}.ebar{position:relative;height:18px;background:#0d1014;bor
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build 2449828ec6 · 2026-12-18 23:16</div>
+<div class="note">Build 861655b7e2 · 2026-12-18 23:16</div>
 </main>
 <div id="tip"></div>
 <script>
@@ -320,7 +320,7 @@ function compute(){
   return r;
 }
 function draw(r){
-  const svg=document.getElementById("chart"),mob=window.innerWidth<=520,fs=mob?36:12,w=760,h=480,m=mob?{l:140,r:36,t:34,b:100}:{l:72,r:24,t:34,b:62};
+  const svg=document.getElementById("chart"),mob=window.innerWidth<=520,fs=mob?36:12,w=760,h=480,m=mob?{l:140,r:36,t:34,b:158}:{l:72,r:24,t:34,b:84};
   const x=t=>m.l+(t/r.W)*(w-m.l-m.r),y=val=>m.t+(1-val/r.P)*(h-m.t-m.b);
   const path=a=>a.map((val,i)=>(i?"L":"M")+x(r.mins[i]).toFixed(1)+" "+y(val).toFixed(1)).join("");
   let g="";
@@ -336,6 +336,10 @@ function draw(r){
      g+=`<rect x="${(b.xc-bw/2).toFixed(1)}" y="${b.yt.toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0)-b.yt).toFixed(1)}" rx="2" fill="${top?"#1e7a46":"#5fcf8f"}" opacity="${top?1:.28}"/>`;}
    if(best){const fz=mob?fs*0.75:Math.min(fs,bw*0.8),lab=String(Math.round(best.min));
      if(y(0)-best.yt>fz*1.6)g+=`<text x="${best.xc.toFixed(1)}" y="${(best.yt+fz*1.05).toFixed(1)}" fill="#ffffff" font-size="${fz.toFixed(1)}" font-weight="700" text-anchor="middle">${lab}</text>`;}
+   if(best){const W0=r.W,pk=best.min,o0=Math.max(0,pk-7),o1=Math.min(W0,pk+1),s0=Math.max(o0,W0-6),s1=o1;
+     const zl=(a,b,yy,lab,dash)=>{if(b<=a)return;g+=`<line x1="${x(a).toFixed(1)}" x2="${x(b).toFixed(1)}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="#3ddc84" stroke-width="${mob?4:2}" stroke-dasharray="${dash}" stroke-linecap="round"/>`;
+       g+=`<text x="${(x(a)-6).toFixed(1)}" y="${(yy+fs*0.3).toFixed(1)}" fill="#3ddc84" font-size="${(fs*0.8).toFixed(1)}" text-anchor="end">${lab}</text>`};
+     zl(o0,o1,y(0)+fs*1.75,"Open",mob?"2 8":"1 5");zl(s0,s1,y(0)+fs*2.55,"Settle",mob?"2 8":"1 5");}
    if(best){const lx=Math.min(Math.max(best.xc,m.l+60),w-m.r-60);
      g+=`<text x="${lx.toFixed(1)}" y="${(best.yt-fs*0.5).toFixed(1)}" fill="#5fcf8f" font-size="${fs}" font-weight="700" text-anchor="middle">Open ${money(best.open)}</text>`}
 }
