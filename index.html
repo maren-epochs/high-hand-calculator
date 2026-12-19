@@ -107,7 +107,7 @@ th{color:var(--muted);font-weight:500}
 <label>Hands/hr per table<input id="hph" type="number" value="30"></label>
 </fieldset>
 <fieldset><legend>Still in at the river</legend>
-<label>Rates from<select id="src"><option value="live" selected>Monte Carlo, live 1/3</option><option value="mc">Monte Carlo, 1/2 handoff</option><option value="est">Estimates below</option></select></label>
+<label>Rates from<select id="src"><option value="live" selected>Monte Carlo, live 1/3</option><option value="est">Estimates below</option></select></label>
 <label>Straight flush<input id="fsf" type="number" value="0.25" step="0.05" min="0" max="1"></label>
 <label>Better quads, aces full<input id="fq" type="number" value="0.75" step="0.05" min="0" max="1"></label>
 <label>SF band, low<input id="blo" type="number" value="0.15" step="0.05" min="0" max="1"></label>
@@ -145,7 +145,7 @@ th{color:var(--muted);font-weight:500}
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build edf9480a82 · 2026-12-18 21:41</div>
+<div class="note">Build d7d2cae1ce · 2026-12-18 21:48</div>
 </main>
 <div id="tip"></div>
 <script>
