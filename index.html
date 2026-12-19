@@ -150,6 +150,9 @@ td.mc{position:relative}td.mc i{position:relative;z-index:1;font-style:normal}
 .lgrow small{color:var(--muted)}
 .lgrow button{flex:none;font-size:13px;padding:4px 10px}
 .lgrow button.sure{border-color:var(--amber);color:var(--amber)}
+.nhnote{display:none;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:15px}
+body.nohand .nhnote{display:block}
+body.nohand #buyq,body.nohand .cdvals,body.nohand .panel:has(#chart),body.nohand .kpis,body.nohand .pricerow,body.nohand .panel.tbl:not(.logic){display:none}
 </style>
 </head>
 <body>
@@ -175,6 +178,7 @@ td.mc{position:relative}td.mc i{position:relative;z-index:1;font-style:normal}
 <label class="full">Notes<input id="lg_notes" type="text" maxlength="200" autocomplete="off"></label>
 <div class="lgbtns"><span id="lgmsg"></span><button id="lg_cancel" type="button">Cancel</button><button id="lg_save" type="button">Save</button></div>
 </div>
+<div class="nhnote" id="nhnote">No high hand posted: nothing to value. Pick the posted hand once one is up.</div>
 <div class="buyq" id="buyq">
 <div class="bqhead"><span class="bql">Buy quote</span><label class="bqshare">Buying <input id="share" type="number" value="100" step="5" min="0" max="100" inputmode="decimal" aria-label="Share to buy, percent"> %</label></div>
 <div class="bqfair">Fair value <b id="bqf"></b> <small id="bqfl"></small><span id="bqwrap" class="bqwhole"> · whole hand <span id="bqw"></span></span></div>
@@ -339,7 +343,7 @@ td.mc{position:relative}td.mc i{position:relative;z-index:1;font-style:normal}
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build 08eb20207b · 2026-12-19 17:54</div>
+<div class="note">Build b8d91b46e5 · 2026-12-19 18:19</div>
 </main>
 <div id="tip"></div>
 <script>
@@ -351,6 +355,8 @@ const grp={fh:"Aces full",quads:"Quads",sf:"Straight flushes"},og={};
 for(const k of ["fh","quads","sf"]){og[k]=document.createElement("optgroup");og[k].label=grp[k];sel.appendChild(og[k])}
 for(const[nm,h]of Object.entries(ALL.hands)){const o=document.createElement("option");o.value=nm;
   o.textContent=h.kind==="fh"?`${nm.replace("-","")} (aces full of ${RN[nm[4]]})`:nm;(og[h.kind]||sel).appendChild(o)}}
+for(const t of ["below AAA22","no high hand"]){const o=document.createElement("option");o.value=t;o.textContent=t;sel.insertBefore(o,sel.firstChild)}
+const NOHAND=new Set(["no high hand","below AAA22"]);
 sel.value="KKKK-Q";
 const defaults=Object.fromEntries(ids.map(i=>[i,document.getElementById(i).value]));
 const v=i=>parseFloat(document.getElementById(i).value)||0;
@@ -430,6 +436,8 @@ function draw(r){
 }
 let LAST=null;
 function render(){
+  const nh=!H();document.body.classList.toggle("nohand",nh);
+  if(nh){LAST=null;priceText="";el("cdhand").textContent=`${sel.value} · ${v("tables")} tables`;return}
   const r=compute();LAST=r;
   const n0=ni(r);
   document.getElementById("k1").textContent=r.pt>0?r.pt.toExponential(4):"0";
@@ -474,7 +482,13 @@ const hm=d=>d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 function windowLabel(){const st=new Date(Date.now()-liveElapsedSec()*1000);st.setSeconds(0,0);
   const en=new Date(st.getTime()+v("win")*60000);return `${hm(st)}-${hm(en)}`}
 function secLeftNow(){const W=v("win")*60;return live()?W-liveElapsedSec():Math.max(0,W-v("now")*60)}
-function cdTick(){const r=LAST;if(!r)return;const sl=secLeftNow(),T=v("tables"),hands=T*v("hph")*sl/3600,P=v("prize")*(1-v("dtip")/100);
+function cdBase(sl){const mm=Math.floor(sl/60),ss=Math.floor(sl%60);el("clock").textContent=`${mm}:${String(ss).padStart(2,"0")}`;
+  if(el("hand2").value!==sel.value)el("hand2").value=sel.value;
+  el("cd").classList.toggle("over",!live()&&sl<=0);
+  el("cdstate").textContent=live()?`${windowLabel()} window (${v("win")} min) · live${CD.lock?" · screen kept awake":""}`:(sl<=0?"Window over":"Paused: manual minutes elapsed");
+  el("cdstart").textContent=live()?"Pause":"Live clock";el("now").readOnly=live();
+  if(live()){const e=liveElapsedSec()/60;if(Math.abs(e-v("now"))>=0.1)el("now").value=(Math.floor(e*10)/10).toString()}}
+function cdTick(){const r=LAST;if(!r){if(!H())cdBase(secLeftNow());return}const sl=secLeftNow(),T=v("tables"),hands=T*v("hph")*sl/3600,P=v("prize")*(1-v("dtip")/100);
   const val=p=>P*Math.pow(1-p,hands);
   const mm=Math.floor(sl/60),ss=Math.floor(sl%60);el("clock").textContent=`${mm}:${String(ss).padStart(2,"0")}`;
   const mc=val(r.pt*qmc()),est=val(r.pt*fqw(v("fsf"),v("fq"))),all=val(r.pt),sh=v("share")/100;
@@ -578,8 +592,7 @@ function lgOpen(){const n=new Date(),W=Math.round(v("win"))||30,mins=n.getHours(
   el("lg_bought").checked=false;el("lg_share").value="";el("lg_price").value="";el("lg_notes").value="";el("lgmsg").textContent="";LGL=[];lgChips();el("lg_loser").value="";
   el("logp").hidden=false}
 el("lg_hand").innerHTML=sel.innerHTML;el("lg_loser").innerHTML=sel.innerHTML;{const o=document.createElement("option");o.value="";o.textContent="";el("lg_loser").insertBefore(o,el("lg_loser").firstChild)}
-el("lg_addl").addEventListener("click",()=>{const lv=el("lg_loser").value;if(lv&&LGL.length<12){LGL.push(lgCode(lv));lgChips();el("lg_loser").value=""}});
-for(const t of ["below AAA22","no high hand"]){const o=document.createElement("option");o.value=t;o.textContent=t;el("lg_hand").insertBefore(o,el("lg_hand").firstChild)}
+el("lg_addl").addEventListener("click",()=>{const lv=el("lg_loser").value;if(lv&&!NOHAND.has(lv)&&LGL.length<12){LGL.push(lgCode(lv));lgChips();el("lg_loser").value=""}});
 el("logbtn").addEventListener("click",()=>{if(el("logp").hidden)lgOpen();else el("logp").hidden=true});
 el("lg_cancel").addEventListener("click",()=>{el("logp").hidden=true});
 el("lg_save").addEventListener("click",lgSave);
