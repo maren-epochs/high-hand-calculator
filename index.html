@@ -329,7 +329,7 @@ td.mc{position:relative}td.mc i{position:relative;z-index:1;font-style:normal}
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build a6fa4f94c0 · 2026-12-19 17:20</div>
+<div class="note">Build dd38b81a27 · 2026-12-19 17:21</div>
 </main>
 <div id="tip"></div>
 <script>
@@ -581,7 +581,11 @@ lgRender();
   try{const s=await db.collection("windows").limit(1000).get();done=true;clearTimeout(tm);
     const have=new Set(LG.rows.map(r=>r.id));let add=0;
     for(const d of s.docs){if(!d.exists||have.has(d.id)||LG.del.includes(d.id))continue;LG.rows.push(lgClean(d.id,d.data()));add++}
-    if(add)lgWrite();LG.state=s.metadata&&s.metadata.fromCache?"cache":"synced";lgRender()}
+    if(add)lgWrite();
+    const inDb=new Set(s.docs.filter(d=>d.exists).map(d=>d.id));let upErr=false;
+    for(const r of LG.rows){if(inDb.has(r.id))continue;const d={};LGF.forEach(f=>d[f]=r[f]);d.saved=new Date().toISOString();
+      try{await db.collection("windows").doc(r.id).set(d)}catch(e){upErr=true}}
+    LG.state=upErr?"err":(s.metadata&&s.metadata.fromCache?"cache":"synced");lgRender()}
   catch(e){done=true;clearTimeout(tm);LG.state="err";lgStatus()}})();
 render();
 </script>
