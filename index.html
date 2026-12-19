@@ -54,6 +54,21 @@ th{color:var(--muted);font-weight:500}
 .price small{color:var(--muted);font-size:13px}
 .price .dot{color:var(--muted);margin:0 4px}
 .price .g{white-space:nowrap}
+.cd{border-left:3px solid var(--amber)}
+.cdtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.clock{font-size:64px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.cdlbl{color:var(--muted);font-size:13px}
+.cdbtns{display:flex;gap:8px}
+.cdbtns button{font-size:18px;padding:10px 18px;min-width:96px}
+#cdstart{border-color:var(--amber);color:var(--amber);font-weight:700}
+.cdvals{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.cdvals div{background:#0d1014;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.cdvals b{display:block;font-size:26px;color:var(--amber);font-variant-numeric:tabular-nums}
+.cdvals b.a{color:var(--blue)}
+.cdvals span{color:var(--muted);font-size:12px}
+@media(max-width:520px){.cdvals{grid-template-columns:repeat(2,1fr)}.clock{font-size:56px}}
+.cd.over .clock{color:var(--blue)}
+
 .pricerow{display:flex;gap:8px;align-items:stretch;margin:-4px 0 12px}
 .pricerow .price{flex:1;margin:0}
 #copy{flex:none;border-color:var(--amber);color:var(--amber);font-weight:600;min-width:96px}
@@ -65,6 +80,11 @@ th{color:var(--muted);font-weight:500}
 <h1>High hand NPV calculator</h1>
 <div class="sub">Exact probabilities from all 2,598,960 boards x 1,081 hole pairs. Pick the hand now winning; a better hand counts only if strictly better and both hole cards play. Change any input; everything recomputes. Total players sets the table count (total / players per table).</div>
 <div class="grid">
+<div class="panel cd" id="cd">
+<div class="cdtop"><div><div class="cdlbl" id="cdhand">KKKK-Q</div><div class="clock" id="clock">16:00</div><div class="cdlbl" id="cdstate">Ready</div></div>
+<div class="cdbtns"><button id="cdstart" type="button">Start</button><button id="cdreset" type="button">Reset</button></div></div>
+<div class="cdvals"><div><b id="cdmc"></b><span>NPV, Monte Carlo</span></div><div><b id="cdest"></b><span>NPV, estimates</span></div><div><b id="cdall" class="a"></b><span>NPV, all to river</span></div><div><b id="cdsh"></b><span id="cdshl">share</span></div></div>
+</div>
 <div class="panel" id="inputs">
 <fieldset><legend>Now</legend>
 <label>Hand now winning<select id="hand"></select></label>
@@ -177,8 +197,9 @@ function draw(r){
   };
   svg.querySelector("#hit").onmouseleave=()=>{tip.style.display="none";cross.setAttribute("visibility","hidden")};
 }
+let LAST=null;
 function render(){
-  const r=compute();
+  const r=compute();LAST=r;
   const n0=ni(r);
   document.getElementById("k1").textContent=r.pt>0?r.pt.toExponential(4):"0";
   document.getElementById("k1b").textContent=r.pt>0?Math.round(1/r.pt).toLocaleString():"never";
@@ -200,6 +221,30 @@ function render(){
 const syncTotal=()=>{el("total").value=Math.round(v("tables")*v("players"))};
 el("tables").addEventListener("input",syncTotal);el("players").addEventListener("input",syncTotal);
 el("total").addEventListener("input",()=>{const n=Math.max(1,Math.round(v("total")/Math.max(2,v("players"))));el("tables").value=n});
+const CD={running:false,startMs:0,lock:null,timer:null};
+function secLeftNow(){const W=v("win");
+  if(CD.running)return Math.max(0,W*60-(Date.now()-CD.startMs)/1000);
+  const t=el("ends").value;
+  if(t){const[hh,mm]=t.split(":").map(Number);const n=new Date(),e=new Date(n);e.setHours(hh,mm,0,0);let l=(e-n)/1000;if(l<-43200)l+=86400;if(l>43200)l-=86400;return Math.min(W*60,Math.max(0,l))}
+  return Math.max(0,(W-v("now"))*60)}
+function cdTick(){const r=LAST;if(!r)return;const sl=secLeftNow(),T=v("tables"),hands=T*v("hph")*sl/3600,P=v("prize");
+  const val=p=>P*Math.pow(1-p,hands);
+  const mm=Math.floor(sl/60),ss=Math.floor(sl%60);el("clock").textContent=`${mm}:${String(ss).padStart(2,"0")}`;
+  const mc=val(r.pt*H().q_mc),est=val(r.pt*fqw(v("fsf"),v("fq"))),all=val(r.pt),sh=v("share")/100;
+  el("cdmc").textContent=money(mc);el("cdest").textContent=money(est);el("cdall").textContent=money(all);
+  el("cdsh").textContent=money(sh*(el("src").value==="mc"?mc:est));el("cdshl").textContent=`${v("share")}% share, ${el("src").value==="mc"?"Monte Carlo":"estimates"}`;
+  el("cdhand").textContent=`${sel.value} · ${Math.round(hands)} hands left · ${T} tables`;
+  el("cd").classList.toggle("over",sl<=0);
+  el("cdstate").textContent=sl<=0?"Window over: the hand holds":CD.running?"Running"+(CD.lock?" · screen kept awake":""):(el("ends").value?"Following the end time":"Paused");
+  if(CD.running){const e=(Date.now()-CD.startMs)/60000;if(Math.abs(e-v("now"))>=0.1){el("now").value=(Math.round(Math.min(e,v("win"))*10)/10).toString();render()}if(sl<=0)cdStop()}}
+async function cdLock(){try{if("wakeLock"in navigator){CD.lock=await navigator.wakeLock.request("screen");CD.lock.addEventListener("release",()=>{CD.lock=null})}}catch(e){CD.lock=null}}
+function cdStop(){CD.running=false;el("cdstart").textContent="Start";if(CD.lock){CD.lock.release();CD.lock=null}}
+el("cdstart").addEventListener("click",()=>{if(CD.running){cdStop();return}
+  el("ends").value="";if(v("now")>=v("win"))el("now").value="0";
+  CD.startMs=Date.now()-v("now")*60000;CD.running=true;el("cdstart").textContent="Pause";cdLock();render()});
+el("cdreset").addEventListener("click",()=>{cdStop();el("now").value="0";render()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&CD.running&&!CD.lock)cdLock()});
+setInterval(cdTick,250);
 let priceText="";
 function copyPrice(){const b=el("copy"),done=()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy price",1500)};
   const fb=()=>{const t=document.createElement("textarea");t.value=priceText;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{document.execCommand("copy");done()}catch(e){b.textContent="Copy failed"}t.remove()};
@@ -210,7 +255,8 @@ function fromClock(){const t=el("ends").value;if(!t)return false;const[hh,mm]=t.
   if(left<-720)left+=1440;if(left>720)left-=1440;
   const el_=Math.min(v("win"),Math.max(0,v("win")-left));el("now").value=(Math.round(el_*10)/10).toString();return true}
 el("ends").addEventListener("input",()=>{fromClock();render()});
-el("now").addEventListener("input",()=>{el("ends").value=""});
+el("now").addEventListener("input",()=>{el("ends").value="";cdStop()});
+el("ends").addEventListener("input",()=>cdStop());
 setInterval(()=>{if(fromClock())render()},15000);
 ids.forEach(i=>{const e=el(i);e.addEventListener("input",render);e.addEventListener("change",render)});
 document.getElementById("reset").onclick=()=>{ids.forEach(i=>document.getElementById(i).value=defaults[i]);render()};
