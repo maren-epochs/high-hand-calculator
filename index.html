@@ -269,7 +269,7 @@ td.oc{color:var(--amber);font-weight:600}
 <div class="note">Tap any of the four clock values to copy it. Live app (installable on iPhone): <a href="https://maren-epochs.github.io/high-hand-calculator/" style="color:#9ec9ee">maren-epochs.github.io/high-hand-calculator</a>. Monte Carlo rates: random seat, live 1/2 ranges averaging about 29% VPIP, continue on flop and turn with pair or better, flush draw or open-ended draw, backdoor draws only versus a small flop bet; versus a big bet (30% of flop and turn bets) draws continue 50% of the time and one pair 60%, while two pair or better always continues; better hands are never folded once made. Probabilities are exact: every board, every current hand. p_table uses the exact distribution of qualifying hole pairs per board, so any players-per-table value is exact (not players x p_player). Still-in rates are estimates. Share price = share x NPV at that minute (risk-neutral).</div>
 </div>
 </div>
-<div class="note">Build 4aa96ce668 · 2026-12-18 22:28</div>
+<div class="note">Build eb249177d4 · 2026-12-18 22:31</div>
 </main>
 <div id="tip"></div>
 <script>
@@ -358,7 +358,7 @@ function render(){
   document.getElementById("sharenote").textContent=`Buying ${v("share")}% at minute ${r.mins[ai].toFixed(1)}: ${money(sh*r.show[ai])} at showdown-only NPV, ${money(sh*r.base[ai])} at all-to-river NPV.`;
   const every=Math.max(1,Math.round(60/r.S));
   let t=`<tr><th>Minute</th><th>Hands left</th><th>All to river, ${v("hlo")}/hr</th><th>All to river, ${v("hph")}/hr</th><th>All to river, ${v("hhi")}/hr</th><th>Showdown, ${v("hph")}/hr</th><th>Showdown band</th><th>Buy ${v("share")}%</th><th class="oc">Open, ${AUTO1?"auto":v("disc1")+"% off"}</th><th class="oc">Settle, ${v("disc2")}% off</th></tr>`;
-  for(let i=0;i<=r.steps;i+=every)t+=`<tr><td>${r.mins[i].toFixed(1)}</td><td>${Math.round((r.steps-i)*r.hpsBase)}</td><td>${money(r.lo[i])}</td><td>${money(r.base[i])}</td><td>${money(r.hi[i])}</td><td>${money(r.show[i])}</td><td>${money(r.bandLo[i])}-${money(r.bandHi[i])}</td><td>${money(sh*r.show[i])}</td><td class="oc">${(()=>{const d1=AUTO1?ceDisc(r.showMc[i]/r.P):v("disc1")/100;return AUTO1&&d1<=0?"—":money(sh*r.showMc[i]*(1-Math.max(0,d1)))+(AUTO1?` <small>(${Math.round(d1*100)}%)</small>`:"")})()}</td><td class="oc">${money(sh*r.showMc[i]*(1-v("disc2")/100))}</td></tr>`;
+  for(let i=0;i<=r.steps;i+=every)t+=`<tr><td>${r.mins[i].toFixed(1)}</td><td>${Math.round((r.steps-i)*r.hpsBase)}</td><td>${money(r.lo[i])}</td><td>${money(r.base[i])}</td><td>${money(r.hi[i])}</td><td>${money(r.show[i])}</td><td>${money(r.bandLo[i])}-${money(r.bandHi[i])}</td><td>${money(sh*r.show[i])}</td><td class="oc">${(()=>{const d1=AUTO1?Math.max(ceDisc(r.showMc[i]/r.P),v("disc2")/100):v("disc1")/100;return money(sh*r.showMc[i]*(1-d1))+(AUTO1?` <small>(${Math.round(d1*100)}%)</small>`:"")})()}</td><td class="oc">${money(sh*r.showMc[i]*(1-v("disc2")/100))}</td></tr>`;
   document.getElementById("tbl").innerHTML=t;
 }
 const syncTotal=()=>{el("total").value=Math.round(v("tables")*v("players"))};
@@ -379,11 +379,11 @@ function cdTick(){const r=LAST;if(!r)return;const sl=secLeftNow(),T=v("tables"),
   const mc=val(r.pt*qmc()),est=val(r.pt*fqw(v("fsf"),v("fq"))),all=val(r.pt),sh=v("share")/100;
   el("cdmc").textContent=money(mc);
   {const ph=P>0?mc/P:0,cd=ceDisc(ph);
-   if(AUTO1)el("disc1").value=Math.max(0,Math.round(cd*100));
+   const d2=v("disc2")/100;if(AUTO1)el("disc1").value=Math.round(Math.max(cd,d2)*100);const below=AUTO1&&cd<d2;
    el("auto1").classList.toggle("on",AUTO1);
-   const noDeal=AUTO1&&cd<=0;
+   const noDeal=false;
    const o1=sh*mc*(1-v("disc1")/100),o2=sh*mc*(1-v("disc2")/100),mx=sh*all;
-   el("bqw").textContent=money(mc);el("bqf").textContent=money(sh*mc);el("bqfl").textContent=`(${v("share")}%, ${el("clock").textContent} left)`;el("bqwrap").style.display=v("share")<100?"":"none";el("bqo1").textContent=noDeal?"no discount":money(o1);el("cph1").textContent=noDeal?"seller values it above fair":(el("bqoffer1").classList.contains("copied")?el("cph1").textContent:"tap to copy");el("bqo2").textContent=money(o2);if(!el("bqoffer2").classList.contains("copied"))el("cph2").textContent=(AUTO1&&cd<v("disc2")/100)?"below the seller's walk-away":"tap to copy";el("bqm").textContent=money(mx);el("bqml").textContent="(all to river)";
+   el("bqw").textContent=money(mc);el("bqf").textContent=money(sh*mc);el("bqfl").textContent=`(${v("share")}%, ${el("clock").textContent} left)`;el("bqwrap").style.display=v("share")<100?"":"none";el("bqo1").textContent=noDeal?"no discount":money(o1);if(!el("bqoffer1").classList.contains("copied"))el("cph1").textContent=below?(cd<=0?"seller values it above fair: likely refused":`seller walks at ${Math.round(cd*100)}%: likely refused`):"tap to copy";el("bqo2").textContent=money(o2);if(!el("bqoffer2").classList.contains("copied"))el("cph2").textContent=below?"below the seller's walk-away":"tap to copy";el("bqm").textContent=money(mx);el("bqml").textContent="(all to river)";
    const safe=mc>0?Math.max(0,Math.ceil((1-all/mc)*100)):0,sf=` · safe at ${safe}%+ off`;const ok=o2<=mx;el("bqs").textContent=(ok?"✓ both offers below the worst case":(o1<=mx?"⚠ settle is above the worst case":"⚠ both offers above the worst case"))+sf;
    el("bqs").style.color=ok?"var(--muted)":"var(--amber)";
    const tl=el("clock").textContent;BUYTXT=[`Buy ${v("share")}% of ${sel.value} for ${money(o1)} (${tl} left; fair ${money(sh*mc)}, ${v("disc1")}% off)`,`Buy ${v("share")}% of ${sel.value} for ${money(o2)} (${tl} left; fair ${money(sh*mc)}, ${v("disc2")}% off)`]}
